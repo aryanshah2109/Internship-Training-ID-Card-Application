@@ -127,6 +127,7 @@ class DatabaseSeeder extends Seeder
                 'contact_no' => '9000000007',
                 'address' => '42, Sample Road, Ahmedabad',
             ],
+            ...$this->additionalStudents(),
         ];
 
         foreach ($students as $student) {
@@ -246,7 +247,90 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        $this->seedNewIdRequests(array_slice($students, 19, 5), $timestamp);
         $this->seedChangeRequests($students, $timestamp);
+    }
+
+    /**
+     * Create twelve students without ID cards and five students awaiting new IDs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function additionalStudents(): array
+    {
+        $records = [
+            ['Anaya Shah', 1, '2005-02-08', 'A+', '9000000010'],
+            ['Ishaan Patel', 2, '2004-12-17', 'O+', '9000000011'],
+            ['Kavya Desai', 3, '2005-07-21', 'B+', '9000000012'],
+            ['Rohan Mehta', 4, '2005-05-09', 'AB+', '9000000013'],
+            ['Diya Trivedi', 5, '2004-10-30', 'O-', '9000000014'],
+            ['Arjun Rao', 1, '2005-01-26', 'A-', '9000000015'],
+            ['Mira Joshi', 2, '2004-08-12', 'B-', '9000000016'],
+            ['Neel Shah', 3, '2005-04-18', 'AB-', '9000000017'],
+            ['Sana Khan', 4, '2005-09-03', 'O+', '9000000018'],
+            ['Vivaan Patel', 5, '2004-11-14', 'A+', '9000000019'],
+            ['Ira Mehta', 1, '2005-06-27', 'B+', '9000000020'],
+            ['Aditya Desai', 2, '2005-03-05', 'O-', '9000000021'],
+            ['Myra Shah', 3, '2004-07-19', 'A+', '9000000022'],
+            ['Reyansh Joshi', 4, '2005-12-01', 'B-', '9000000023'],
+            ['Kiara Rao', 5, '2005-10-11', 'AB+', '9000000024'],
+            ['Dhruv Trivedi', 1, '2004-06-22', 'O+', '9000000025'],
+            ['Tara Patel', 2, '2005-08-06', 'A-', '9000000026'],
+        ];
+
+        $students = [];
+
+        foreach ($records as $index => [$name, $branchId, $dateOfBirth, $bloodGroup, $contactNo]) {
+            $userId = $index + 9;
+            $enrollmentNo = '230000116' . str_pad((string) ($userId - 1), 3, '0', STR_PAD_LEFT);
+            $email = strtolower(str_replace(' ', '.', $name)) . '@example.com';
+
+            $students[] = [
+                'user_id' => $userId,
+                'name' => $name,
+                'username' => $enrollmentNo,
+                'email' => $email,
+                'branch_id' => $branchId,
+                'date_of_birth' => $dateOfBirth,
+                'blood_group' => $bloodGroup,
+                'contact_no' => $contactNo,
+                'address' => ($userId * 3) . ', Sample Road, Ahmedabad',
+            ];
+        }
+
+        return $students;
+    }
+
+    /**
+     * Seed five submitted applications for new ID cards.
+     *
+     * @param array<int, array<string, mixed>> $students
+     */
+    private function seedNewIdRequests(array $students, string $timestamp): void
+    {
+        foreach ($students as $index => $student) {
+            DB::table('id_requests')->updateOrInsert(
+                ['id' => 3001 + $index],
+                [
+                    'student_id' => $student['user_id'],
+                    'request_type' => 'new',
+                    'full_name' => $student['name'],
+                    'date_of_birth' => $student['date_of_birth'],
+                    'blood_group' => $student['blood_group'],
+                    'contact_no' => $student['contact_no'],
+                    'email' => $student['email'],
+                    'address' => $student['address'],
+                    'requested_fields' => null,
+                    'status' => 'submitted',
+                    'rejection_reason' => null,
+                    'submitted_at' => '2026-12-30 10:00:00',
+                    'reviewed_at' => null,
+                    'reviewed_by' => null,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ],
+            );
+        }
     }
 
     /**
